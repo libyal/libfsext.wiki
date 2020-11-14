@@ -13,7 +13,8 @@ Or directly packaged with different package managers:
 
 * [Using Debian package tools (DEB)](Building#using-debian-package-tools-deb)
 * [Using RedHat package tools (RPM)](Building#using-redhat-package-tools-rpm)
-* [Using Mac OS X pkgbuild](Building#using-mac-os-x-pkgbuild)
+* [Using macOS pkgbuild](Building#using-macos-pkgbuild)
+* [Using setup.py](Building#using-setuppy)
 
 # Getting the source
 ## Source distribution package
@@ -47,7 +48,6 @@ To retrieve the source from the git repository make sure to install:
 * libtoolize
 * pkg-config
 
-
 To download and prepare the source for building run:
 ```
 git clone https://github.com/libyal/libfsext.git
@@ -61,14 +61,14 @@ The source from the git repository will not work without synchronizing the libra
 ### Debian/Ubuntu
 On Debian based Linux distributions such as Ubuntu install the following packages:
 ```
-sudo apt install autoconf automake autopoint libtool pkg-config
+sudo apt install git autoconf automake autopoint libtool pkg-config
 ```
 
-### Mac OS X
-On Mac OS X the XCode command line tools no longer provide the autotools you can obtain them e.g. via [MacPorts](https://www.macports.org/).
+### macOS
+On macOS the XCode command line tools no longer provide the autotools you can obtain them e.g. via [MacPorts](https://www.macports.org/).
 Install the following packages:
 ```
-sudo port install autoconf automake gettext libtool pkgconfig
+sudo port install git autoconf automake gettext libtool pkgconfig
 ```
 
 ### Microsoft Visual Studio
@@ -80,14 +80,15 @@ cd libfsext\
 .\autogen.ps1
 ```
 
-Check "appveyor.yml" to make sure there are additional PowerShell scripts you need to run.
-
 # Using GNU Compiler Collection (GCC)
 
 Before you build the libfsext source code using the GNU Compiler Collection (GCC) you'll need to have compilation and build tools installed.
 
 * On a Linux system make sure you have build-essential (Debian-based) or the Development Tools (RedHat-based) packages installed.
-* On a Mac OS X system make sure you have XCode (with command line tools) or MacPorts (or equivalent) installed.
+* On a macOS system make sure you have XCode (with command line tools) or MacPorts (or equivalent) installed.
+
+Also make sure to have the following dependencies including source headers installed:
+* libcrypto (part of OpenSSL) (optional but recommended, can be disabled by --with-openssl=no)
 
 To build the libfsext source code change into the source directory and run the following commands:
 ```
@@ -130,11 +131,31 @@ To make a static library add --enable-shared=no to configure, .e.g:
 Some distributions provide separate packages for static versions of libraries. Make sure you have a static versions of:
 
 * glibc
-
+* libcrypto (part of OpenSSL) (optional but recommended, can be disabled by --with-openssl=no)
 
 To make static executables add --enable-static-executables=yes to configure, .e.g:
 ```
 ./configure --enable-static-executables=yes
+```
+
+Check if the executables can be run.
+
+Disable multi-thread support with `--enable-multi-threading-support=no` if you get an error similar to:
+```
+libcthreads_read_write_lock_grab_for_write: unable to lock read/write lock for write with error: Deadlock condition detected.
+```
+
+## Python-bindings
+To compile the Python-bindings you'll need the Python development files.
+
+Make sure that on:
+
+* a Linux machine, you have python-dev (Debian-based) or python-devel (RedHat-based) installed.
+* a macOS machine, XCode if you're using a different Python source tree see macOS notes below.
+
+Adding --enable-python when running ./configure will enable the Python-bindings to be build.
+```
+./configure --enable-python
 ```
 
 ## Cygwin
@@ -149,7 +170,7 @@ If you want to use Cygwin to build libfsext make sure to have the following pack
 * libtool
 * make
 * pkg-config
-
+* libssl-devel (optional but recommended, can be disabled by --with-openssl=no)
 
 After following the GNU Compiler Collection (GCC) build instructions you should end up with the following DLL:
 ```
@@ -168,42 +189,28 @@ To be able to use the DLL on other systems than the build system you'll also nee
 
 * cygwin1.dll
 
-## Mac OS X
-### Universal binary
-With XCode you can build a Mac OS X universal binary to run on multiple architectures. The supported architectures and exact command differs per version of Mac OS X.
-
-#### Mac OS X 10.4
-E.g. on Mac OS X 10.4 to build an PPC and Intel 32-bit multi binary, run the following commands:
-```
-CFLAGS="-isysroot /Developer/SDKs/MacOSX10.4u.sdk -arch ppc -arch i386" \
-LDFLAGS="-Wl,-syslibroot,/Developer/SDKs/MacOSX10.4u.sdk -arch ppc -arch i386" \
-./configure --disable-dependency-tracking
-make
-make install
-```
-
-#### Mac OS X 10.6
-E.g. on Mac OS X 10.6 to build an Intel 32-bit and 64-bit multi binary, run the following commands:
-```
-CFLAGS="-isysroot /Developer/SDKs/MacOSX10.6.sdk -arch x86_64 -arch i386" \
-LDFLAGS="-Wl,-syslibroot,/Developer/SDKs/MacOSX10.6.sdk -arch x86_64 -arch i386" \
-./configure --disable-dependency-tracking
-make
-make install
-```
-
-#### Mac OS X 10.7
-E.g. on Mac OS X 10.7 to build an Intel 32-bit and 64-bit multi binary, run the following commands:
-```
-CFLAGS="-isysroot /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.7.sdk -arch x86_64 -arch i386" \
-LDFLAGS="-Wl,-syslibroot,/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.7.sdk -arch x86_64 -arch i386" \
-./configure --disable-dependency-tracking
-make
-make install
-```
-
+## macOS
 ### libtoolize
 If you find that libtoolize is missing use glibtoolize instead.
+
+### Python-bindings
+macOS comes with multiple platform specific build Python versions. If you install a different version of Python on macOS make sure that when building and running the Python-bindings you're using the correct version otherwise it will likely result in one of the following errors:
+```
+Fatal Python error: Interpreter not initialized (version mismatch?)
+```
+
+```
+Fatal Python error: PyThreadState_Get: no current thread
+```
+
+To build against a specific version you can tell configure where to look:
+```
+CFLAGS=-I/Library/Frameworks/Python.framework/Versions/2.7/include/ \
+LDFLAGS=-L/Library/Frameworks/Python.framework/Versions/2.7/lib/ \
+./configure --enable-python --with-pyprefix
+```
+
+Adding --with-pyprefix tells configure to use Python to determine where to install the Python-bindings.
 
 ## Sun Solaris
 To build libfsext on Sun Solaris make sure that /usr/ccs/bin and /usr/sfw/bin are defined in the PATH environment variable.
@@ -359,6 +366,20 @@ Add the following definitions:
 #define HAVE_DEBUG_OUTPUT       1
 ```
 
+## Python-bindings
+To compile the pyfsext Python-bindings you'll need the Python development files which are part of the Python.org windows installer package.
+
+The Microsoft Visual Studio files are configured to look in:
+```
+C:\Python2.7\
+```
+
+If you want to have the Python development files in a different location you'll have to change the pyfsext Microsoft Visual Studio settings.
+
+Note that the VSDebug build of the Python-bindings will fail since the Python development files do not come with python2.7_d.lib.
+
+If you do not intend to build the Python-bindings you can safely ignore build errors regarding: pyfsext.
+
 ## Building
 Open the file:
 ```
@@ -402,14 +423,15 @@ To be able to use the DLL on other systems than the build system you'll also nee
 To build a 64-bit version of libfsext with Microsoft Visual Studio
 express you'll need at least the 2010 version.
 
-### Microsoft Visual Studio 2010
+### Microsoft Visual Studio express 2010 and later
 First make sure to enabling 64-bit compilation support on Microsoft Visual
-Studio 2010 express. Since this can be a tedious process, some relevant links:
+Studio. For Visual Studio 2010 express this can be a tedious process, some
+relevant links:
 
 * http://msdn.microsoft.com/en-us/library/vstudio/9yb4317s(v=vs.100).aspx
 * http://support.microsoft.com/kb/2519277
 
-If you have set it up correctly the following should work:
+If you have set up Visual Studio correctly the following should work:
 
 Go to:
 ```
@@ -427,24 +449,27 @@ Additionally for every project change:
 Configuration Properties -> General -> Platform Toolset
 ```
 
-Into "Windows7.1SDK"
+Into "Windows7.1SDK" or equivalent.
+
+### msvscpp-convert script
 
 If you've Python installed on your Visual Studio build machine you can try
-running [msvscpp-convert](https://github.com/libyal/libyal/wiki/msvscpp-convert)
+running [msvscpp-convert](https://github.com/libyal/vstools/wiki/msvscpp-convert-script)
 to convert the Visual Studio 2008 solution files to 2010 format and add the x64
-settings for you.
+settings for you with the option `--extend-with-x64`.
 
 ```
-msvscpp-convert.py --to 2010 msvscpp\libcstring.sln
+msvscpp-convert.py --extend-with-x64 --output-format 2010 msvscpp\libfsext.sln
 ```
 
 This will create a subdirectory named vs2010 which contains the Visual Studio
 2010 solution files.
+
 # Using Debian package tools (DEB)
 
 To build libfsext using the Debian package tools make sure you have the following packages installed:
 ```
-sudo apt-get install build-essential debhelper fakeroot autotools-dev 
+sudo apt install build-essential debhelper fakeroot autotools-dev libssl-dev python-dev python-setuptools python3-dev python3-setuptools
 ```
 
 If you downloaded the source using git make sure to run ./configure at least once to generate the dpkg packaging files.
@@ -459,6 +484,8 @@ This will create the following files in the parent directory:
 ```
 libfsext_<version>-1_<arch>.deb
 libfsext-dev_<version>-1_<arch>.deb
+libfsext-python_<version>-1_<arch>.deb
+libfsext-python3_<version>-1_<arch>.deb
 libfsext-tools_<version>-1_<arch>.deb
 ```
 
@@ -470,7 +497,7 @@ sudo dpkg -i libfsext_<version>-1_<arch>.deb
 # Using RedHat package tools (RPM)
 To build libfsext using the RedHat package tools make sure you have the following packages installed:
 ```
-yum install rpm-build 
+dnf install rpm-build openssl-devel python-devel python3-devel
 ```
 
 To build:
@@ -483,6 +510,8 @@ This will create the following files in the rpmbuild directory:
 ```
 ~/rpmbuild/RPMS/<arch>/libfsext-<version>-1.<arch>.rpm
 ~/rpmbuild/RPMS/<arch>/libfsext-devel-<version>-1.<arch>.rpm
+~/rpmbuild/RPMS/<arch>/libfsext-python-<version>-1.<arch>.rpm
+~/rpmbuild/RPMS/<arch>/libfsext-python3-<version>-1.<arch>.rpm
 ~/rpmbuild/RPMS/<arch>/libfsext-tools-<version>-1.<arch>.rpm
 ~/rpmbuild/SRPMS/libfsext-<version>-1.src.rpm
 ```
@@ -492,16 +521,18 @@ To install, e.g. the library:
 sudo rpm -ivh libfsext-<version>-1.<arch>.rpm
 ```
 
-# Using Mac OS X pkgbuild
-pkgbuild can be used to create a Mac OS X package.
+# Using macOS pkgbuild
+pkgbuild can be used to create a macOS package.
 
 The following instructions show how to build libfsext.pkg and libfsext.dmg from the command line.
 
 First build libfsext:
 ```
-./configure --prefix=/usr
+./configure --prefix=/usr/local --enable-python --with-pyprefix
 make
 ```
+
+For System Integrity Protection "/usr/local" is used instead of "/usr".
 
 Next install the build files using DESTDIR
 ```
@@ -511,7 +542,7 @@ make install DESTDIR=$PWD/tmp
 This will make sure that library paths in the dylib file is set correctly for distribution.
 This is not the case when you use:
 ```
-./configure --prefix=$PWD/tmp
+./configure --prefix=$PWD/tmp --enable-python --with-pyprefix
 ```
 
 You can check the library paths in the dylib by running:
@@ -527,7 +558,7 @@ $PWD/tmp/
 If you are planning to distribute libfsext.pkg make sure it contains a copy of LGPL license:
 ```
 mkdir -p $PWD/tmp/usr/share/doc/libfsext
-cp AUTHORS COPYING NEWS README $PWD/tmp/usr/share/doc/libfsext
+cp AUTHORS COPYING COPYING.LESSER NEWS README $PWD/tmp/usr/share/doc/libfsext
 ```
 
 To create the package (directory):
@@ -538,5 +569,18 @@ pkgbuild --root $PWD/tmp --identifier com.github.libyal.libfsext --version <vers
 To create a distributable disk image:
 ```
 hdiutil create ../libfsext-<version>.dmg -srcfolder ../libfsext-<version>.pkg -fs HFS+
+```
+
+# Using setup.py
+setup.py can be used to create a Python-binding only build.
+
+```
+python setup.py build
+sudo python setup.py install
+```
+
+For more details see:
+```
+python setup.py --help
 ```
 

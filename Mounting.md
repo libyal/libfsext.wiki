@@ -30,9 +30,9 @@ Note that fsextmount takes an offset in bytes if you're copying the output from 
 fsextmount -o $(( 1024 * 512 )) image.raw /mnt/fuse
 ```
 
-This will expose a file system contained in the ext volume.
+This will expose file entries contained in the ext volume.
 ```
-/mnt/fuse/fsext1
+/mnt/fuse/usr/bin/bash
 ```
 
 If you get the error:

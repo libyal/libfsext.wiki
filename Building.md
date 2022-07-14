@@ -34,6 +34,7 @@ libfsext-<version>
 ```
 
 ## Git
+
 **Note that the git repository holds the development version of the source code.**
 
 **If you are not developing it is recommended that you download a source distribution package instead.**
@@ -59,12 +60,21 @@ cd libfsext/
 The source from the git repository will not work without synchronizing the library dependencies "./synclibs.sh" and having the autotools generate the necessary files "./autogen.sh".
 
 ### Debian/Ubuntu
+
 On Debian based Linux distributions such as Ubuntu install the following packages:
 ```
 sudo apt install git autoconf automake autopoint libtool pkg-config
 ```
 
+### Fedora
+
+On Fedora based Linux distributions install the following packages:
+```
+sudo dnf install git autoconf automake gettext-devel libtool pkg-config
+```
+
 ### macOS
+
 On macOS the XCode command line tools no longer provide the autotools you can obtain them e.g. via [MacPorts](https://www.macports.org/).
 Install the following packages:
 ```
@@ -72,6 +82,7 @@ sudo port install git autoconf automake gettext libtool pkgconfig
 ```
 
 ### Microsoft Visual Studio
+
 Since Microsoft Visual Studio does not come with a Unix shell or equivalent you'll need to use the Windows PowerShell scripts instead:
 ```
 git clone https://github.com/libyal/libfsext.git
@@ -89,6 +100,11 @@ Before you build the libfsext source code using the GNU Compiler Collection (GCC
 
 Also make sure to have the following dependencies including source headers installed:
 * libcrypto (part of OpenSSL) (optional but recommended, can be disabled by --with-openssl=no)
+
+If you want to be able to use fsextmount, make sure that:
+
+* on a Linux system you have libfuse-dev (Debian-based) or fuse-devel (RedHat-based) installed.
+* on a macOS system, you have OSXFuse (http://osxfuse.github.com/) installed.
 
 To build the libfsext source code change into the source directory and run the following commands:
 ```
@@ -132,6 +148,7 @@ Some distributions provide separate packages for static versions of libraries. M
 
 * glibc
 * libcrypto (part of OpenSSL) (optional but recommended, can be disabled by --with-openssl=no)
+* fuse (optional, can be disabled by --with-libfuse=no)
 
 To make static executables add --enable-static-executables=yes to configure, .e.g:
 ```
@@ -150,7 +167,7 @@ To compile the Python-bindings you'll need the Python development files.
 
 Make sure that on:
 
-* a Linux machine, you have python-dev (Debian-based) or python-devel (RedHat-based) installed.
+* a Linux machine, you have python3-dev (Debian-based) or python3-devel (RedHat-based) installed.
 * a macOS machine, XCode if you're using a different Python source tree see macOS notes below.
 
 Adding --enable-python when running ./configure will enable the Python-bindings to be build.
@@ -165,7 +182,8 @@ If you want to use Cygwin to build libfsext make sure to have the following pack
 * automake
 * binutils
 * gcc-core
-* gettext
+* gcc-g++
+* gettext-devel
 * libiconv
 * libtool
 * make
@@ -179,6 +197,7 @@ libfsext/.libs/cygfsext-0.dll
 And the following executables:
 ```
 fsexttools/.libs/fsextinfo.exe
+fsexttools/.libs/fsextmount.exe
 ```
 
 
@@ -270,55 +289,13 @@ libfsext/.libs/libfsext-1.dll
 And the following executables:
 ```
 fsexttools/.libs/fsextinfo.exe
+fsexttools/.libs/fsextmount.exe
 ```
 
 
 To install libfsext and tools in the MinGW build tree use:
 ```
 sudo make install
-```
-
-## Using MSYS-MinGW
-MSYS-MinGW provides means to run configure on Windows.
-
-### Installing MSYS-MinGW
-Download mingw-get from http://www.mingw.org/ 
-
-Install mingw-get, you'll only need the command line interface.
-
-More information can be found [here](http://www.mingw.org/wiki/InstallationHOWTOforMinGW).
-
-Start a command prompt and change into the MinGW binaries directory:
-```
-cmd.exe
-cd C:\mingw\bin\
-```
-
-To install the required MinGW and MSYS packages run:
-```
-mingw-get install binutils mingw-runtime w32api libgmp libmpc libiconv pthreads gettext libz gcc-core mingw32-make msys
-```
-
-### Building with MSYS-MinGW
-Start the MSYS shell:
-```
-C:\MinGW\msys\1.0\msys.bat
-```
-
-Make sure the MinGW directory is mounted, otherwise run the following command to mount:
-```
-mkdir /mingw
-mount C:\\MinGW /mingw
-```
-
-**Note: make sure to use the the double \\ and that /mingw has no trailing /**
-
-To build use:
-```
-tar xfv libfsext-experimental-<version>.tar.gz
-cd libfsext-<version>/
-CPPFLAGS=-DWINVER=0x0501 ./configure --prefix=/mingw
-make
 ```
 
 ## Using the DLL
@@ -351,6 +328,9 @@ Also see the section: Microsoft Visual Studio 2010 express and 64-bit compilatio
 Note that if you want to build libfsext from source checked out of git with Visual Studio make sure the autotools are able to make a distribution package of libfsext before trying to build it.
 You can create distribution package by running: "make dist".
 
+If you want to be able to use fsextmount you'll need Dokan library see the corresponding section below.
+Otherwise ignore or remove the dokan_dll and fsextmount Visual Studio project files.
+
 
 ## Verbose and debug output
 To troubleshoot issues or for low-level format analysis libfsext supports verbose and debug output.
@@ -366,10 +346,16 @@ Add the following definitions:
 #define HAVE_DEBUG_OUTPUT       1
 ```
 
+## Dokan library
+Get the Dokan from: http://dokan-dev.github.io and install the library and
+driver.
+
 ## Python-bindings
-To compile the pyfsext Python-bindings you'll need the Python development files which are part of the Python.org windows installer package.
+
+To compile the pyfsext Python-bindings you'll need the Python development files which are part of the Python.org Windows installer package.
 
 The Microsoft Visual Studio files are configured to look in:
+
 ```
 C:\Python2.7\
 ```
@@ -468,23 +454,25 @@ This will create a subdirectory named vs2010 which contains the Visual Studio
 # Using Debian package tools (DEB)
 
 To build libfsext using the Debian package tools make sure you have the following packages installed:
+
 ```
-sudo apt install build-essential debhelper fakeroot autotools-dev libssl-dev python-dev python-setuptools python3-dev python3-setuptools
+sudo apt install autotools-dev build-essential debhelper dh-autoreconf dh-python fakeroot pkg-config libssl-dev libfuse-dev python3-dev python3-setuptools
 ```
 
 If you downloaded the source using git make sure to run ./configure at least once to generate the dpkg packaging files.
 
 To build the Debian packages change into the source directory and run:
+
 ```
 cp -rf dpkg debian
 dpkg-buildpackage -rfakeroot
 ```
 
 This will create the following files in the parent directory:
+
 ```
 libfsext_<version>-1_<arch>.deb
 libfsext-dev_<version>-1_<arch>.deb
-libfsext-python_<version>-1_<arch>.deb
 libfsext-python3_<version>-1_<arch>.deb
 libfsext-tools_<version>-1_<arch>.deb
 ```
@@ -501,6 +489,7 @@ dpkg-source: error: can't build with source format '3.0 (quilt)': no upstream ta
 ```
 
 This means dpkg-buildpackage cannot find the source distribution package. Make sure it is provided as:
+
 ```
 ../libfsext-<version>.orig.tar.gz
 ```
@@ -508,7 +497,7 @@ This means dpkg-buildpackage cannot find the source distribution package. Make s
 # Using RedHat package tools (RPM)
 To build libfsext using the RedHat package tools make sure you have the following packages installed:
 ```
-dnf install rpm-build openssl-devel python-devel python3-devel
+dnf install rpm-build openssl-devel fuse-devel python3-devel
 ```
 
 To build:
@@ -521,7 +510,6 @@ This will create the following files in the rpmbuild directory:
 ```
 ~/rpmbuild/RPMS/<arch>/libfsext-<version>-1.<arch>.rpm
 ~/rpmbuild/RPMS/<arch>/libfsext-devel-<version>-1.<arch>.rpm
-~/rpmbuild/RPMS/<arch>/libfsext-python-<version>-1.<arch>.rpm
 ~/rpmbuild/RPMS/<arch>/libfsext-python3-<version>-1.<arch>.rpm
 ~/rpmbuild/RPMS/<arch>/libfsext-tools-<version>-1.<arch>.rpm
 ~/rpmbuild/SRPMS/libfsext-<version>-1.src.rpm

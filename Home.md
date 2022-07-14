@@ -8,7 +8,8 @@ Read-only supported ext formats:
 
 Supported ext format features:
 
-* ext4 inline data
+* extended attributes
+* inline data
 
 Unsupported ext format features:
 
@@ -25,5 +26,5 @@ For more information see:
 
 * [How to build from source](https://github.com/libyal/libfsext/wiki/Building)
 * [Downloads](https://github.com/libyal/libfsext/releases)
-* [Documentation](https://github.com/libyal/libfsext/tree/master/documentation)
+* [Documentation](https://github.com/libyal/libfsext/tree/main/documentation)
 

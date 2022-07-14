@@ -43,17 +43,6 @@ No sub system to mount FSEXT.
 That means fuse was not detected when building the fsexttools, check if you have fuse-dev installed and if ./configure is able to detect it.
 The last part of the ./configure output shows you this in an overview.
 
-If your operating system supports loop devices, such as Linux, mount can be used
-to mount the device file as a loop device:
-```
-mount -o loop,ro /mnt/fuse/fsext1 /mnt/file_system
-```
-
-On Mac OS hdiutil can be used to mount the device file:
-```
-hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount /mnt/fuse/fsext1
-```
-
 ## Obtaining the volume offset
 There are several ways to obtain the volume offset.
 
